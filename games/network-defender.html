@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Defender - Blue Team Command</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 8 14v16c0 15 10 26 24 30 14-4 24-15 24-30V14z' fill='%232dd4bf'/%3E%3Cpath d='M22 32l7 7 14-15' stroke='%230b1220' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b1220;--bg2:#101a2e;--panel:#131f36;--panel2:#18274428;--line:#25375a;--txt:#e6edf8;--dim:#8fa3c4;--acc:#2dd4bf;--acc2:#60a5fa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--pur:#a78bfa}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:radial-gradient(1200px 700px at 15% -10%,#18305a 0%,transparent 60%),radial-gradient(1000px 600px at 100% 110%,#0f3b3a 0%,transparent 55%),var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,Arial,sans-serif;font-size:16px}
+#app{height:100vh;display:flex;flex-direction:column}
+header{flex:0 0 64px;display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(19,31,54,.95),rgba(16,26,46,.85))}
+.logo{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.logo small{font-size:12px;font-weight:400;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:2px 10px}
+nav{display:flex;gap:8px;margin-left:auto}
+nav button,.btn{font:inherit;color:var(--txt);background:#1b2c4d;border:1px solid var(--line);border-radius:12px;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.18s}
+nav button:hover,.btn:hover{background:#244069;border-color:var(--acc2);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,#14b8a6,#2563eb);border-color:transparent;font-weight:600}
+.btn.pri:hover{filter:brightness(1.12)}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+main{flex:1;min-height:0;position:relative}
+.screen{position:absolute;inset:0;display:none;padding:20px 24px;overflow:auto}
+.screen.active{display:block}
+.card{background:linear-gradient(160deg,var(--panel),#0f1a2f);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+h1,h2,h3{margin:0 0 10px}
+.dim{color:var(--dim)}
+/* welcome */
+#welcome{display:none}
+#welcome.active{display:flex;align-items:center;justify-content:center}
+.wbox{width:720px;max-width:100%;padding:34px 40px;text-align:center}
+.wbox h1{font-size:38px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wbox input[type=text]{width:100%;font:inherit;font-size:18px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:#0b1426;color:var(--txt);margin:12px 0;text-align:center}
+.avs{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:10px 0 22px}
+.av{font-size:28px;padding:8px 0;border-radius:12px;border:2px solid transparent;background:#14213b;cursor:pointer}
+.av.sel{border-color:var(--acc);background:#16325a}
+/* missions */
+.mhead{display:flex;align-items:center;gap:16px;padding:14px 20px;margin-bottom:18px}
+.mhead .big{font-size:34px}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.mc{padding:20px;display:flex;flex-direction:column;min-height:calc(100vh - 230px)}
+.mc .num{font-size:13px;color:var(--dim)}
+.mc h3{font-size:19px;margin:4px 0 8px}
+.mc p{flex:1;margin:12px 0 14px;color:#c4d2ea;font-size:16px;line-height:1.55}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;border:1px solid var(--line)}
+.d-Rookie{color:var(--ok)}.d-Easy{color:var(--acc)}.d-Medium{color:var(--warn)}.d-Hard{color:#fb923c}.d-Expert{color:var(--bad)}
+.mc.locked{opacity:.5}
+.stars{letter-spacing:3px;color:var(--warn);min-height:22px}
+/* game */
+#game.active{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;overflow:hidden}
+.pnl{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.pt{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600}
+.pt .sp{margin-left:auto;font-weight:400;font-size:14px;color:var(--dim)}
+.pb{flex:1;min-height:0;overflow:auto;padding:12px 16px}
+#mapwrap{flex:1.35;min-height:0;display:flex;flex-direction:column;padding:6px 10px}
+#map{width:100%;height:100%}
+#detail{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);padding:12px 16px;font-size:15px;line-height:1.5}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);padding:4px 6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.node{cursor:pointer}
+.node rect{fill:#14243f;stroke-width:2;transition:.2s}
+.node:hover rect{fill:#1d3866}
+.node text{fill:var(--txt);font-size:13px;text-anchor:middle;pointer-events:none}
+.node .ic{font-size:22px}
+.s-unk rect{stroke:#51638a}.s-alert rect{stroke:var(--bad)}.s-warn rect{stroke:var(--warn)}.s-ok rect{stroke:var(--ok)}.s-iso rect{stroke:var(--pur);stroke-dasharray:6 4}
+.s-alert rect{animation:pulse 1.4s infinite}
+.sel rect{fill:#1d3866}
+@keyframes pulse{50%{stroke-opacity:.3}}
+.link{stroke:#34507f;stroke-width:2}
+.link.cut{stroke:var(--pur);stroke-dasharray:4 5;opacity:.6}
+#termwrap{display:flex;flex-direction:column;min-height:0;flex:1}
+#term{flex:1;min-height:0;overflow-y:auto;background:#070d19;padding:12px 14px;font-family:Consolas,'Cascadia Mono','Courier New',monospace;font-size:15px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.ln{padding-left:4ch;text-indent:-4ch}.ln.cmd{color:#e6edf8}.ln.ok{color:var(--ok)}.ln.err{color:var(--bad)}.ln.warn{color:var(--warn)}.ln.info{color:var(--acc2)}.ln.dim{color:#7f93b5}.ln.hd{color:var(--acc)}
+#inrow{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:#0a1324;border-top:1px solid var(--line);padding:10px 14px;font-family:Consolas,'Cascadia Mono',monospace;font-size:15px}
+#prompt{color:var(--acc);white-space:nowrap}
+#cmd{flex:1;background:transparent;border:0;outline:0;color:var(--txt);font:inherit}
+.tabs{display:flex;gap:6px;padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.tab{font:inherit;font-size:14px;color:var(--dim);background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 12px;cursor:pointer;white-space:nowrap}
+#rtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:10px 14px 0}
+#rtabs .tab{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 4px;font-size:14px;line-height:1}
+.pb{padding:18px 20px!important}
+.pb h3{margin:0 0 10px}
+.pb .btn{margin-top:6px}
+.pb .hint{margin:10px 0}
+.nextbox{background:#10304a;border:1px solid #2b5a86;border-left:4px solid var(--acc2);border-radius:12px;padding:14px 16px;margin-bottom:20px;line-height:1.5}
+.nextbox .nh{font-weight:600;color:var(--acc2);margin-bottom:6px;font-size:17px}
+.nextbox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.nextbox .fixline{margin-top:12px;padding:10px 12px;background:#0b1426;border-radius:8px;border:1px dashed #2b5a86}
+.hintnote{margin:2px 0 14px;font-size:14px}
+.hintbtn{margin:10px 0 24px!important}
+.tab.on{color:var(--txt);border-color:var(--acc)}
+.bar{height:12px;background:#0b1426;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:8px 0 14px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#60a5fa);width:0;transition:.4s}
+.goal{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #243558;align-items:flex-start}
+.goal .ck{font-size:18px}
+.hint{background:#14213b;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.45}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:14px}
+code,.k{font-family:Consolas,monospace;background:#0b1426;border:1px solid #243558;border-radius:6px;padding:1px 6px;color:var(--acc);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+td,th{border-bottom:1px solid #243558;padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(3,7,15,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+#modal.on{display:flex}
+.mbox{width:min(1100px,100%);height:min(820px,100%);display:flex;flex-direction:column;overflow:hidden}
+.mbox .mb{flex:1;overflow:auto;padding:18px 28px;line-height:1.6}
+.mbox h3{color:var(--acc);margin-top:20px}
+.mbox ul,.mbox ol{padding-left:22px}.mbox li{margin:4px 0}
+.cbtn{margin-left:auto}
+.res{text-align:center;padding:30px 40px}
+.res .st{font-size:52px;color:var(--warn);letter-spacing:6px}
+.big-score{font-size:44px;font-weight:700;color:var(--acc)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2c4572;border-radius:8px}::-webkit-scrollbar-track{background:#0b1426}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><span>🛡️</span><span>Network Defender</span><small id="verTag"></small></div>
+  <nav id="nav">
+    <button id="nMissions">🗺️ Missions</button>
+    <button id="nHow">📖 How To Play</button>
+    <button id="nHelp">❓ Help &amp; About</button>
+    <button id="nProfile">👤 Profile</button>
+  </nav>
+</header>
+<main>
+  <section id="welcome" class="screen active">
+    <div class="card wbox">
+      <h1>🛡️ Network Defender</h1>
+      <p class="dim">Blue Team Command - Protect Fictional Networks From Fictional Attackers</p>
+      <input id="pname" type="text" maxlength="20" placeholder="Enter Your Defender Name">
+      <div class="dim">Choose Your Avatar</div>
+      <div class="avs" id="avs"></div>
+      <button class="btn pri" id="startBtn" style="font-size:18px;padding:12px 30px">🚀 Start Defending</button>
+      <p class="dim" style="font-size:13px;margin-top:22px">Everything here is a simulation. No real networks are touched.</p>
+    </div>
+  </section>
+
+  <section id="missions" class="screen">
+    <div class="card mhead">
+      <div class="big" id="mAv">🛡️</div>
+      <div><div style="font-size:20px;font-weight:600" id="mName"></div><div class="dim" id="mRank"></div></div>
+      <div style="margin-left:auto;text-align:right"><div class="dim">Missions Completed</div><div style="font-size:22px" id="mDone">0 / 5</div></div>
+      <div style="margin-left:30px;text-align:right"><div class="dim">Total Score</div><div style="font-size:22px;color:var(--acc)" id="mScore">0</div></div>
+    </div>
+    <div class="mgrid" id="mgrid"></div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="card pnl">
+      <div class="pt">🌐 Network Topology <span class="sp" id="mapTitle"></span></div>
+      <div id="mapwrap">
+        <svg id="map" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend"><span><i style="background:#51638a"></i>Not Checked</span><span><i style="background:var(--bad)"></i>Alert</span><span><i style="background:var(--warn)"></i>Open Findings</span><span><i style="background:var(--ok)"></i>Secure</span><span><i style="background:var(--pur)"></i>Isolated</span></div>
+      </div>
+      <div id="detail"></div>
+    </div>
+    <div class="card pnl" id="termwrap">
+      <div class="pt">⌨️ Terminal <span class="sp" id="connInfo">Not Connected</span></div>
+      <div id="term"></div>
+      <div id="inrow"><span id="prompt"></span><input id="cmd" autocomplete="off" spellcheck="false" autofocus></div>
+    </div>
+    <div class="card pnl">
+      <div class="tabs" id="rtabs">
+        <button class="tab on" data-t="obj">🎯 Objectives</button>
+        <button class="tab" data-t="hints">💡 Hints &amp; Tricks</button>
+        <button class="tab" data-t="cheat">📋 Commands</button>
+      </div>
+      <div class="pb" id="rp"></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<div id="modal"><div class="card mbox" id="mbox"></div></div>
+
+<script>
+'use strict';
+const VERSION='1.0.2';
+const SAVE_KEY='networkDefender_v1';
+const AVATARS=['🛡️','🦊','🐺','🦉','🐙','🤖','👩‍💻','🧑‍💻'];
+const RANKS=['Trainee','Junior Analyst','Security Analyst','Security Engineer','Chief Defender','Chief Defender'];
+
+/* ---------- helpers to build fictional hosts ---------- */
+const S=(n,p,need,risk,ex)=>({n,p,need:!!need,risk:risk||'',ex:!!ex,on:true});
+const U=(n,legit,weak,risk,info)=>({n,legit:!!legit,weak:!!weak,risk:risk||'',info:info||'',locked:false});
+const P=(n,cur,latest,risk)=>({n,cur,latest,risk:risk||'',done:cur===latest});
+const F=(n,on,risk)=>({n,on:!!on,risk:risk||''});
+const I=(h,c,a,g,d)=>({h,c,a,g,d,fixed:false});
+
+/* ---------- missions (all fictional) ---------- */
+const MISSIONS=[
+{id:1,name:'Pine Street Bakery',diff:'Rookie',tags:true,
+ sum:'A tiny shop network with a till, a back-office PC and a NAS. Someone keeps knocking on the router.',
+ story:'Pine Street Bakery has noticed a very slow connection. The router alert log shows repeated sign-in attempts from the outside world. You are the new defender. Learn the ropes: read logs, audit hosts, then fix what is wrong without breaking the bakery.',
+ alerts:['HIGH  Router: 40 failed logins in 5 minutes from 203.0.113.45','MED   Till terminal: remote desktop reachable from the Internet'],
+ entry:'router',trusted:['10.0.0.50'],
+ whois:{'203.0.113.45':'Known credential-guessing scanner. Reputation: MALICIOUS','10.0.0.50':'Internal - Owner\'s office PC. Reputation: TRUSTED'},
+ goals:['Stop The Attacker At The Front Door','Lock Down The Till','Protect The Bakery Data'],
+ hints:['Type "alerts", then "connect router" and read its "logs".','Run "audit" on every host. In this mission risky items are tagged [RISK].','Use "whois <ip>" on addresses in the logs. Only block ones marked MALICIOUS - never your own.','Switch off only services the bakery does not need: "disable <service>". Keep ssh, web-admin, pos-app and the file shares running.','Router: disable telnet, passwd admin, patch router-firmware, then block 203.0.113.45. Then fix the till and the NAS.'],
+ hosts:[
+ {id:'router',label:'Edge Router',ip:'10.0.0.1',type:'router',x:300,y:130,alert:true,fw:true,links:['pos','office','nas'],os:'Ember OS 2.1',
+  svc:[S('ssh',22,1),S('web-admin',80,1),S('telnet',23,0,'Sends passwords as plain text',1)],
+  usr:[U('admin',1,1,'Still using the factory default password','last login 3 days ago')],
+  pat:[P('router-firmware','2.1','2.4','Months out of date')],feat:[],
+  logs:['06:12:01 auth   telnet login failed user=admin src=203.0.113.45','06:12:02 auth   telnet login failed user=admin src=203.0.113.45','06:12:03 auth   telnet login failed user=root  src=203.0.113.45','06:12:05 auth   telnet login failed user=admin src=203.0.113.45','06:40:19 auth   ssh login ok user=admin src=10.0.0.50','07:02:44 sys    firmware check: update 2.4 available']},
+ {id:'pos',label:'Till Terminal',ip:'10.0.0.20',type:'pos',x:100,y:270,links:[],os:'Till OS 8.0',
+  svc:[S('pos-app',8443,1),S('rdp',3389,0,'Remote desktop is open and the bakery does not use it',1)],
+  usr:[U('cashier',1,0,'','last login today')],pat:[P('pos-os','8.0.1','8.0.4','Missing security fixes')],feat:[],
+  logs:['05:58:10 rdp    connection attempt src=203.0.113.45 (no valid user)','06:00:00 app    shift started cashier','06:31:22 sys    pending update pos-os 8.0.4']},
+ {id:'office',label:'Office PC',ip:'10.0.0.50',type:'pc',x:300,y:300,links:[],os:'Windows-like 11',
+  svc:[S('file-share',445,1)],usr:[U('owner',1,0,'','last login today')],pat:[P('office-os','11.2','11.2')],feat:[],
+  logs:['06:38:00 auth   owner signed in','06:40:15 net    outbound ssh to 10.0.0.1 (owner administering router)','All normal.']},
+ {id:'nas',label:'Backup NAS',ip:'10.0.0.30',type:'nas',x:500,y:270,links:[],os:'StoreBox 5',
+  svc:[S('smb',445,1),S('ftp',21,0,'Old unencrypted file transfer',0)],
+  usr:[U('nasadmin',1,0,'','last login 2 days ago')],pat:[P('nas-os','5.0','5.0')],feat:[F('backups',0,'No backups are scheduled')],
+  logs:['Last backup: never','06:20:03 ftp    anonymous listing requested src=10.0.0.20']}],
+ issues:[I('router','disable','telnet',0,''),I('router','passwd','admin',0,''),I('router','patch','router-firmware',0,''),I('router','block','203.0.113.45',0,''),I('pos','disable','rdp',1,''),I('pos','patch','pos-os',1,''),I('nas','disable','ftp',2,''),I('nas','enable','backups',2,'')]},
+
+{id:2,name:'Harbourview Dental Clinic',diff:'Easy',tags:true,
+ sum:'A staff member opened a dodgy email attachment. Contain the infected PC and harden the records server.',
+ story:'Harbourview Dental stores patient records on a small server. Reception opened an "invoice" attachment and the firewall now shows strange outbound traffic. Contain the infected PC, cut off the attacker, and protect the patient data. The supplier VPN (192.0.2.10) is legitimate.',
+ alerts:['HIGH  Firewall: Reception PC beaconing to 198.51.100.77 every 60 seconds','HIGH  Reception PC: new account created at 02:14','MED   Guest Wi-Fi shares a network with clinic PCs'],
+ entry:'gateway',trusted:['192.0.2.10','10.10.0.11x'],
+ whois:{'198.51.100.77':'Command-and-control server for the fictional "SilverMoth" malware. MALICIOUS','192.0.2.10':'Clinic supplier VPN. TRUSTED'},
+ goals:['Cut Off The Attacker','Contain And Clean The Infected PC','Protect Patient Records','Separate Guests From Staff'],
+ hints:['Read the firewall logs first: which internal PC is talking to a strange address?','Use "whois" on that address, then block it on the firewall (you must be connected to the gateway).','On the infected PC: lock the rogue account, disable the rogue service, then "isolate reception" and "restore reception".','Isolating a healthy host costs points - the X-ray PC and records server are NOT infected.','Server: patch db-engine and enable mfa. Wi-Fi: disable wps and enable segmentation.'],
+ hosts:[
+ {id:'gateway',label:'Clinic Firewall',ip:'10.10.0.1',type:'fw',x:300,y:130,alert:true,fw:true,links:['wifi','reception','server','xray'],os:'BrickWall 3',
+  svc:[S('vpn',1194,1,'',1),S('web-admin',443,1)],usr:[U('fwadmin',1,0,'','last login 5 days ago')],pat:[P('fw-os','3.2','3.2')],feat:[F('logging',1)],
+  logs:['02:16:01 out    10.10.0.11 -> 198.51.100.77:443 (beacon)','02:17:01 out    10.10.0.11 -> 198.51.100.77:443 (beacon)','02:18:01 out    10.10.0.11 -> 198.51.100.77:443 (beacon)','08:00:12 vpn    login ok supplier src=192.0.2.10','08:01:30 in     10.10.0.30 xray upload ok']},
+ {id:'wifi',label:'Wi-Fi Access Point',ip:'10.10.0.5',type:'wifi',x:90,y:270,links:[],os:'AirNet 2',
+  svc:[S('wifi-guest',0,1),S('wps',0,0,'WPS PIN can be guessed',0)],usr:[U('apadmin',1,0)],pat:[P('ap-fw','2.0','2.0')],
+  feat:[F('segmentation',0,'Guest devices can reach clinic PCs')],
+  logs:['Guest phone 192.168.1.77 pinged reception PC 10.10.0.11 (allowed)','WPS enabled since install']},
+ {id:'reception',label:'Reception PC',ip:'10.10.0.11',type:'pc',x:240,y:300,links:[],os:'Windows-like 11',
+  svc:[S('print-spool',631,1),S('remote-helper',7070,0,'Unknown remote-control service started 02:14',1)],
+  usr:[U('reception',1,0,'','last login today'),U('svc_update',0,0,'Account created at 02:14, not on the staff list','created 02:14 by remote-helper')],
+  pat:[P('office-os','11.2','11.2')],feat:[],
+  logs:['02:10:44 mail   attachment "Invoice_Nov.pdf.exe" opened by reception','02:14:02 sys    new account svc_update created','02:14:05 sys    service remote-helper installed and started','02:14:09 net    connection to 198.51.100.77:443']},
+ {id:'server',label:'Records Server',ip:'10.10.0.20',type:'server',x:380,y:300,links:[],os:'DentaDB Server 4',
+  svc:[S('records-app',8443,1),S('db-engine',5432,1)],usr:[U('dr_chen',1,0,'','last login 08:01 today'),U('dbadmin',1,0)],
+  pat:[P('db-engine','4.1','4.3','Known vulnerability fixed in 4.3'),P('server-os','7.0','7.0')],feat:[F('mfa',0,'Patient records need a second login step')],
+  logs:['08:01:12 auth   dr_chen signed in','08:03:50 sys    db-engine 4.1 has an advisory (fixed in 4.3)','No sign of attacker activity here.']},
+ {id:'xray',label:'X-Ray Imaging PC',ip:'10.10.0.30',type:'pc',x:510,y:270,links:[],os:'ImagingOS 2',
+  svc:[S('imaging',9100,1)],usr:[U('dr_chen',1,0)],pat:[P('imaging-os','2.4','2.4')],feat:[],
+  logs:['08:01:30 upload to cloud ok','All normal.']}],
+ issues:[I('gateway','block','198.51.100.77',0,''),I('reception','lock','svc_update',1,''),I('reception','disable','remote-helper',1,''),I('reception','isolate','reception',1,''),I('reception','restore','reception',1,''),I('server','patch','db-engine',2,''),I('server','enable','mfa',2,''),I('wifi','disable','wps',3,''),I('wifi','enable','segmentation',3,'')]},
+
+{id:3,name:'Redgum Logistics',diff:'Medium',tags:false,
+ sum:'A trucking company with a public website, mail and a database. No more [RISK] tags - you must read the evidence.',
+ story:'Redgum Logistics runs a public website, a mail server, a file server and a customer database. The firewall shows scans, and a contractor account is active at 3am. No more helpful tags - read the logs and audit output, then decide.',
+ alerts:['HIGH  File Server: login by temp_contractor at 03:12 from 203.0.113.99','MED   Web Server: scans for /debug from 198.51.100.23','MED   Mail Server: spam relay attempts'],
+ entry:'fw',trusted:['172.16.3.5'],
+ whois:{'203.0.113.99':'Seen using stolen contractor credentials. MALICIOUS','198.51.100.23':'Automated web vulnerability scanner. MALICIOUS','172.16.3.5':'Internal - Admin workstation. TRUSTED'},
+ goals:['Shut The Door On Outside Attackers','Fix The Public Website','Clean Up The Mail System','Protect The Data'],
+ hints:['Start at the file server logs. Who logged in at 03:12 and from where?','"whois" tells you about an address. Block malicious ones on the firewall. Turn logging on too.','Web server: look at the services list. Anything on a high port reachable from the Internet that is not the website itself?','The database should only be reachable from inside. Is something exposed that the company does not need?','Fixes: lock temp_contractor, patch web-framework, disable debug-console, patch mail-server, enable mail-filtering, passwd db_admin, disable remote-db, enable logging, block both attacker IPs.'],
+ hosts:[
+ {id:'fw',label:'Perimeter Firewall',ip:'172.16.0.1',type:'fw',x:300,y:120,fw:true,links:['web','mail','files','db','admin'],os:'BrickWall 4',
+  svc:[S('vpn',1194,1,'',1)],usr:[U('fwadmin',1,0)],pat:[P('fw-os','4.0','4.0')],feat:[F('logging',0)],
+  logs:['03:12:01 vpn    login temp_contractor src=203.0.113.99 accepted','03:30:10 in     198.51.100.23 -> 172.16.1.10:80 GET /debug','03:30:11 in     198.51.100.23 -> 172.16.1.10:9000 probe','Logging to central store is disabled.']},
+ {id:'web',label:'Web Server',ip:'172.16.1.10',type:'web',x:100,y:230,alert:true,links:[],os:'WebStack 6',
+  svc:[S('website',443,1,'',1),S('debug-console',9000,0,'',1)],usr:[U('webadmin',1,0)],pat:[P('web-framework','6.1','6.4','Advisory published')],feat:[],
+  logs:['03:30:11 http   198.51.100.23 requested /debug (404)','03:30:12 net    198.51.100.23 reached port 9000 (debug-console)','03:31:00 sys    web-framework 6.1 flagged by scanner']},
+ {id:'mail',label:'Mail Server',ip:'172.16.1.20',type:'mail',x:240,y:320,links:[],os:'PostBox 3',
+  svc:[S('smtp',25,1,'',1),S('imap',993,1,'',1)],usr:[U('postmaster',1,0)],pat:[P('mail-server','3.2','3.5')],feat:[F('mail-filtering',0)],
+  logs:['02:05:17 smtp   relay attempt from 198.51.100.23 rejected','02:09:40 smtp   42 messages with executable attachments delivered','Spam and attachment filtering: off']},
+ {id:'files',label:'File Server',ip:'172.16.2.10',type:'server',x:380,y:320,alert:true,links:[],os:'ShareOS 5',
+  svc:[S('smb',445,1)],usr:[U('office',1,0,'','last login 08:55'),U('temp_contractor',0,0,'','contract ended 3 months ago, last login 03:12 from 203.0.113.99')],pat:[P('files-os','5.1','5.1')],feat:[],
+  logs:['03:12:44 smb    temp_contractor opened \\\\finance\\payroll','03:14:02 smb    temp_contractor copied 212 files','Contractor agreement ended in August.']},
+ {id:'db',label:'Customer Database',ip:'172.16.2.20',type:'db',x:510,y:230,links:[],os:'DataVault 9',
+  svc:[S('db-local',5432,1),S('remote-db',5433,0,'',1)],usr:[U('db_admin',1,1,'','shared by 6 staff, password unchanged since 2019')],pat:[P('db-os','9.0','9.0')],feat:[],
+  logs:['Remote connections from Internet allowed on port 5433','db_admin used by 6 different workstations this week','No attacker sign-ins seen yet.']},
+ {id:'admin',label:'Admin Workstation',ip:'172.16.3.5',type:'pc',x:540,y:90,links:[],os:'Windows-like 11',
+  svc:[S('rdp-internal',3389,1)],usr:[U('itadmin',1,0)],pat:[P('office-os','11.2','11.2')],feat:[],logs:['All normal. IT staff only.']}],
+ issues:[I('fw','block','203.0.113.99',0,''),I('fw','block','198.51.100.23',0,''),I('fw','enable','logging',0,''),I('web','patch','web-framework',1,''),I('web','disable','debug-console',1,''),I('mail','patch','mail-server',2,''),I('mail','enable','mail-filtering',2,''),I('files','lock','temp_contractor',3,''),I('db','passwd','db_admin',3,''),I('db','disable','remote-db',3,'')]},
+
+{id:4,name:'Southern Cross Credit Union',diff:'Hard',tags:false,
+ sum:'A staff login is being used from overseas while the owner is on holiday. Contain an infected laptop and wall off the ATMs.',
+ story:'Southern Cross Credit Union has detected a staff login from overseas while the employee is on holiday. A teller laptop is also behaving oddly. Careful: this is a regulated business - lock out the wrong person or isolate the wrong machine and customers feel it immediately.',
+ alerts:['HIGH  Login server: jmorgan signed in from 203.0.113.150 (jmorgan is on leave)','HIGH  Teller Laptop 3: ransomware-like file renaming','MED   ATM network can reach corporate PCs'],
+ entry:'edge',trusted:['192.168.20.8'],
+ whois:{'203.0.113.150':'Infrastructure used by a fictional crime group "RedKite". MALICIOUS','192.168.20.8':'Internal - HR portal. TRUSTED'},
+ goals:['Keep Foreign Attackers Out','Secure Staff Logins','Contain The Infected Laptop','Protect Core Banking','Wall Off The ATMs','Protect The Backups'],
+ hints:['The login server logs show who signed in from where. Is it the real jmorgan?','A real user with a stolen password should not be locked out of their job: reset the password and add mfa. Rogue accounts get locked.','Teller Laptop 3 is infected: isolate first, then restore. The HR portal is clean - leave it alone.','Core banking needs a patch and an audit trail. The ATM controller needs separation from the office network and a remote diagnostic service switched off.','Backups should have an offline copy so ransomware cannot reach them.'],
+ hosts:[
+ {id:'edge',label:'Edge Firewall',ip:'192.168.10.1',type:'fw',x:300,y:110,fw:true,links:['auth','teller3','core','atm','backup','hr'],os:'BrickWall 5',
+  svc:[S('vpn',1194,1,'',1)],usr:[U('fwadmin',1,0)],pat:[P('fw-os','5.0','5.0')],feat:[F('geo-filter',0,'Blocks traffic from countries the credit union does not serve')],
+  logs:['01:05:12 vpn    login jmorgan src=203.0.113.150 accepted','01:06:30 in     203.0.113.150 -> auth server 192.168.10.5','Geo filtering not enabled.']},
+ {id:'auth',label:'Login Server',ip:'192.168.10.5',type:'server',x:90,y:200,alert:true,links:[],os:'DirectoryOS 4',
+  svc:[S('ldap',389,1),S('legacy-ntlm',1500,0,'',0)],usr:[U('jmorgan',1,1,'','on leave until Monday; login 01:05 from 203.0.113.150'),U('tellers',1,0)],pat:[P('auth-os','4.2','4.2')],feat:[F('mfa',0)],
+  logs:['01:05:12 auth   jmorgan login ok src=203.0.113.150','01:07:40 auth   jmorgan accessed teller-share','HR note: jmorgan is on leave until Monday.','Legacy NTLM fallback is enabled for old devices.']},
+ {id:'teller3',label:'Teller Laptop 3',ip:'192.168.20.33',type:'pc',x:210,y:310,alert:true,links:[],os:'Windows-like 11',
+  svc:[S('teller-app',8443,1)],usr:[U('teller3',1,0)],pat:[P('office-os','11.2','11.2')],feat:[],
+  logs:['01:20:10 file   1,204 files renamed with .locked extension','01:21:00 proc   unknown process encryptor.exe running','Ransomware-like behaviour detected.']},
+ {id:'core',label:'Core Banking',ip:'192.168.30.10',type:'server',x:390,y:310,links:[],os:'LedgerOS 8',
+  svc:[S('core-app',8443,1)],usr:[U('coreadmin',1,0)],pat:[P('core-banking','8.1','8.4','Critical fix pending')],feat:[F('audit-trail',0,'Regulators require a full audit trail')],
+  logs:['Audit trail: disabled','Patch 8.4 pending (critical)']},
+ {id:'atm',label:'ATM Controller',ip:'192.168.40.2',type:'server',x:510,y:200,links:[],os:'CashNet 3',
+  svc:[S('atm-link',9001,1),S('remote-diag',9200,0,'',1)],usr:[U('atmsvc',1,0)],pat:[P('atm-os','3.0','3.0')],feat:[F('segmentation',0,'ATMs share a network with office PCs')],
+  logs:['ATM network reachable from 192.168.20.0/24 (corporate PCs)','remote-diag exposed to Internet via gateway rule']},
+ {id:'backup',label:'Backup Vault',ip:'192.168.30.50',type:'nas',x:450,y:95,links:[],os:'VaultStore 2',
+  svc:[S('backup-agent',8800,1)],usr:[U('bkadmin',1,0)],pat:[P('backup-agent','2.2','2.2')],feat:[F('offline-copy',0,'Offline copy protects against ransomware')],
+  logs:['Backups are online and writable from the corporate network','No offline copy configured']},
+ {id:'hr',label:'HR Portal',ip:'192.168.20.8',type:'web',x:540,y:310,links:[],os:'PeopleWeb 3',
+  svc:[S('hr-app',443,1)],usr:[U('hradmin',1,0)],pat:[P('hr-os','3.0','3.0')],feat:[],logs:['All normal.']}],
+ issues:[I('edge','block','203.0.113.150',0,''),I('edge','enable','geo-filter',0,''),I('auth','passwd','jmorgan',1,''),I('auth','enable','mfa',1,''),I('auth','disable','legacy-ntlm',1,''),I('teller3','isolate','teller3',2,''),I('teller3','restore','teller3',2,''),I('core','patch','core-banking',3,''),I('core','enable','audit-trail',3,''),I('atm','enable','segmentation',4,''),I('atm','disable','remote-diag',4,''),I('backup','enable','offline-copy',5,'')]},
+
+{id:5,name:'Meridian Data Centre',diff:'Expert',tags:false,
+ sum:'A large hosting provider under a multi-stage attack. Eight hosts, many findings, decoys everywhere.',
+ story:'Meridian Data Centre hosts hundreds of customers. Threat intel reports a multi-stage fictional campaign called "Operation Longtail": scanning, a stolen deploy key, a compromised app server and a forgotten admin account. You have no tags and little time. Think like a defender: contain, cut off, patch, then verify.',
+ alerts:['CRIT  App Server: deploy key svc_deploy used from 198.51.100.140','HIGH  VPN: logins without MFA from 203.0.113.201','HIGH  Customer DB: database reachable from the Internet','MED   Directory: old_admin account used after 2 years idle'],
+ entry:'edge',trusted:['192.0.2.50','10.50.3.20'],
+ whois:{'203.0.113.201':'Part of the fictional "Longtail" botnet. MALICIOUS','198.51.100.140':'Hosting provider used by "Longtail" operators. MALICIOUS','192.0.2.50':'Partner monitoring service. TRUSTED','10.50.3.20':'Internal monitoring server. TRUSTED'},
+ goals:['Cut Off The Attacker Infrastructure','Harden The VPN','Fix The Customer Portal','Contain The App Server','Protect Customer Data','Clean Up Directory Accounts','Protect The Backups'],
+ hints:['Read the edge firewall logs and the VPN logs. Two attacker addresses appear. Check them with whois; leave partner and monitoring addresses alone.','The VPN needs a patch, mfa and its old protocol disabled. The portal has a test login that should never be public.','App server: isolate then restore, and lock the stolen deploy account.','Database: reset the shared dba password, remove Internet exposure, and turn on encryption.','Directory: old_admin is a forgotten admin account - lock it - and enable audit-policy. Backups: offline-copy. Monitoring server is a decoy.']
+ ,hosts:[
+ {id:'edge',label:'Edge Firewall',ip:'10.50.0.1',type:'fw',x:300,y:100,fw:true,links:['vpn','web','app','db','ad','mon','bkp'],os:'BrickWall 6',
+  svc:[S('web-admin',443,1)],usr:[U('fwadmin',1,0)],pat:[P('fw-os','6.0','6.0')],feat:[F('ids',0,'Intrusion detection is off')],
+  logs:['22:01:10 in     203.0.113.201 scanning 10.50.0.0/16','22:03:44 in     198.51.100.140 -> 10.50.1.20:22 allowed','22:30:00 in     192.0.2.50 -> monitoring poll (normal)']},
+ {id:'vpn',label:'VPN Gateway',ip:'10.50.0.2',type:'fw',x:90,y:190,alert:true,links:[],os:'TunnelOS 3',
+  svc:[S('vpn',1194,1,'',1),S('legacy-vpn',1701,0,'Old protocol',1)],usr:[U('vpnuser',1,0)],pat:[P('vpn-appliance','3.1','3.6')],feat:[F('mfa',0)],
+  logs:['22:10:02 vpn    login ok user=vpnuser src=203.0.113.201 (no mfa)','22:12:15 vpn    legacy-vpn session from 203.0.113.201']},
+ {id:'web',label:'Customer Portal',ip:'10.50.1.10',type:'web',x:210,y:290,links:[],os:'PortalStack 5',
+  svc:[S('portal',443,1,'',1),S('test-login',8081,0,'',1)],usr:[U('webadmin',1,0)],pat:[P('portal-framework','5.0','5.3')],feat:[],
+  logs:['22:20:11 http   test-login used with default credentials','22:21:00 http   portal-framework 5.0 advisory']},
+ {id:'app',label:'App Server',ip:'10.50.1.20',type:'server',x:360,y:290,alert:true,links:[],os:'DeployOS 4',
+  svc:[S('app-runtime',8080,1),S('ssh',22,1)],usr:[U('deploy',1,0),U('svc_deploy',0,0,'','key used from 198.51.100.140')],pat:[P('app-os','4.0','4.0')],feat:[],
+  logs:['22:03:44 ssh    svc_deploy key accepted src=198.51.100.140','22:05:10 proc   unknown miner process started','22:05:12 net    outbound to 198.51.100.140:3333']},
+ {id:'db',label:'Customer Database',ip:'10.50.2.10',type:'db',x:510,y:200,links:[],os:'DataVault 10',
+  svc:[S('db-local',5432,1),S('remote-db',5433,0,'',1)],usr:[U('dba_shared',1,1,'','shared across teams, password from 2020')],pat:[P('db-os','10.0','10.0')],feat:[F('encryption',0,'Data at rest is not encrypted')],
+  logs:['22:40:10 net    remote-db port reachable from Internet','dba_shared used by 9 people','Disk encryption: off']},
+ {id:'ad',label:'Directory Server',ip:'10.50.3.5',type:'server',x:520,y:300,links:[],os:'DirectoryOS 5',
+  svc:[S('ldap',389,1)],usr:[U('staff',1,0),U('old_admin',0,0,'','former employee, idle 2 years, login at 22:50 today')],pat:[P('ad-os','5.0','5.0')],feat:[F('audit-policy',0)],
+  logs:['22:50:30 auth   old_admin login ok src=10.50.1.20 (app server)','Audit policy: off']},
+ {id:'mon',label:'Monitoring Server',ip:'10.50.3.20',type:'pc',x:545,y:110,links:[],os:'WatchOS 2',
+  svc:[S('poller',161,1)],usr:[U('monitor',1,0)],pat:[P('mon-os','2.0','2.0')],feat:[],logs:['All normal. Polls hosts every 60 seconds.']},
+ {id:'bkp',label:'Backup Vault',ip:'10.50.2.50',type:'nas',x:440,y:360,links:[],os:'VaultStore 3',
+  svc:[S('backup-agent',8800,1)],usr:[U('bkadmin',1,0)],pat:[P('backup-agent','3.0','3.0')],feat:[F('offline-copy',0,'Ransomware can reach online backups')],
+  logs:['All backups online','No offline copy configured']}],
+ issues:[I('edge','block','203.0.113.201',0,''),I('edge','block','198.51.100.140',0,''),I('edge','enable','ids',0,''),I('vpn','patch','vpn-appliance',1,''),I('vpn','enable','mfa',1,''),I('vpn','disable','legacy-vpn',1,''),I('web','patch','portal-framework',2,''),I('web','disable','test-login',2,''),I('app','isolate','app',3,''),I('app','restore','app',3,''),I('app','lock','svc_deploy',3,''),I('db','passwd','dba_shared',4,''),I('db','disable','remote-db',4,''),I('db','enable','encryption',4,''),I('ad','lock','old_admin',5,''),I('ad','enable','audit-policy',5,''),I('bkp','enable','offline-copy',6,'')]}
+];
+
+/* ---------- save data ---------- */
+let SAVE={name:'',av:'🛡️',done:{},best:{}};
+function loadSave(){try{const s=localStorage.getItem(SAVE_KEY);if(s)SAVE=Object.assign(SAVE,JSON.parse(s));}catch(e){}}
+function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SAVE));}catch(e){}}
+
+/* ---------- dom ---------- */
+const $=id=>document.getElementById(id);
+const term=$('term'),cmdIn=$('cmd');
+let M=null,connected=null,hist=[],hi=0,selNode=null,rpTab='obj';
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');if(id==='game')setTimeout(()=>cmdIn.focus(),50);}
+
+/* ---------- welcome / profile ---------- */
+let pickedAv='🛡️';
+function buildAvatars(){const a=$('avs');a.innerHTML='';AVATARS.forEach(e=>{const b=document.createElement('div');b.className='av'+(e===pickedAv?' sel':'');b.textContent=e;b.onclick=()=>{pickedAv=e;buildAvatars();};a.appendChild(b);});}
+$('startBtn').onclick=()=>{const n=$('pname').value.trim();if(!n){$('pname').focus();return;}SAVE.name=n;SAVE.av=pickedAv;writeSave();showMissions();};
+$('pname').addEventListener('keydown',e=>{if(e.key==='Enter')$('startBtn').click();});
+
+function rankName(){return RANKS[Math.min(Object.keys(SAVE.done).length,5)];}
+function showMissions(){
+  $('mAv').textContent=SAVE.av;$('mName').textContent=SAVE.name;$('mRank').textContent='Rank: '+rankName();
+  const nd=Object.keys(SAVE.done).length;$('mDone').textContent=nd+' / '+MISSIONS.length;
+  let tot=0;Object.values(SAVE.best).forEach(v=>tot+=v);$('mScore').textContent=tot.toLocaleString();
+  const g=$('mgrid');g.innerHTML='';
+  MISSIONS.forEach((m,i)=>{
+    const unlocked=i===0||SAVE.done[MISSIONS[i-1].id];
+    const best=SAVE.best[m.id];const st=best?(best>=900?'★★★':best>=700?'★★☆':'★☆☆'):'';
+    const d=document.createElement('div');d.className='card mc'+(unlocked?'':' locked');
+    d.innerHTML='<div class="num">Mission '+m.id+'</div><h3>'+m.name+'</h3><span class="badge d-'+m.diff+'">'+m.diff+'</span><p>'+m.sum+'</p><div class="stars">'+(st||'')+'</div><div class="dim" style="min-height:22px;margin-bottom:8px">'+(best?'Best Score: '+best:'')+'</div>';
+    const b=document.createElement('button');b.className='btn'+(unlocked?' pri':'');b.disabled=!unlocked;b.innerHTML=unlocked?(SAVE.done[m.id]?'🔁 Replay Mission':'▶️ Start Mission'):'🔒 Locked';
+    b.onclick=()=>startMission(m.id);d.appendChild(b);g.appendChild(d);
+  });
+  show('missions');
+}
+
+/* ---------- mission runtime ---------- */
+function startMission(id){
+  const def=MISSIONS.find(m=>m.id===id);
+  M=JSON.parse(JSON.stringify(def));
+  M.H={};M.hosts.forEach(h=>{h.audited=false;h.isolated=false;h.cleaned=false;h.hadIssues=M.issues.some(i=>i.h===h.id);M.H[h.id]=h;});
+  M.blocked=[];M.hintsUsed=0;M.wrong=0;M.done=false;M.revealed=0;
+  M.total=M.issues.length;
+  connected=null;hist=[];hi=0;selNode=null;rpTab='obj';
+  term.innerHTML='';
+  out('NETWORK DEFENDER v'+VERSION+' - Mission '+M.id+': '+M.name,'hd');
+  out('');
+  out(M.story,'info');
+  out('');
+  out('SIEM Alerts:','warn');M.alerts.forEach(a=>out('  '+a,'warn'));
+  out('');
+  out('Type "help" for commands, "hosts" to list machines, or use the Hints tab.','dim');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==='obj'));
+  $('mapTitle').textContent=M.name;
+  setPrompt();renderMap();renderDetail();renderRP();
+  show('game');
+}
+function setPrompt(){
+  const h=connected?M.H[connected].id:'control';
+  $('prompt').textContent='defender@'+h+'$';
+  $('connInfo').textContent=connected?('Connected: '+M.H[connected].label+' ('+M.H[connected].ip+')'):'Not Connected';
+}
+function out(t,c){String(t).split('\n').forEach(line=>{const d=document.createElement('div');d.className='ln '+(c||'');d.textContent=line;term.appendChild(d);});term.scrollTop=term.scrollHeight;}
+function openCount(hid){return M.issues.filter(i=>!i.fixed&&i.h===hid).length;}
+function hostStatus(h){
+  if(h.isolated&&openCount(h.id)>=0&&!h.cleaned)return 's-iso';
+  const o=openCount(h.id);
+  if(o>0){if(h.alert)return 's-alert';return h.audited?'s-warn':'s-unk';}
+  if(h.hadIssues||h.audited)return 's-ok';
+  return 's-unk';
+}
+const ICON={router:'📡',pc:'💻',pos:'🧾',nas:'🗄️',server:'🖥️',db:'🛢️',fw:'🧱',wifi:'📶',mail:'✉️',web:'🌍'};
+function renderMap(){
+  const svg=$('map');let s='';
+  // internet node
+  const ent=M.H[M.entry];
+  s+='<g><text x="300" y="30" text-anchor="middle" font-size="26">☁️</text><text x="300" y="52" text-anchor="middle" fill="#8fa3c4" font-size="13">Internet (Fictional)</text></g>';
+  s+='<line class="link" x1="300" y1="56" x2="'+ent.x+'" y2="'+(ent.y-26)+'"/>';
+  M.hosts.forEach(h=>{(h.links||[]).forEach(t=>{const o=M.H[t];if(!o)return;const cut=h.isolated||o.isolated;s+='<line class="link'+(cut?' cut':'')+'" x1="'+h.x+'" y1="'+h.y+'" x2="'+o.x+'" y2="'+o.y+'"/>';});});
+  // hosts not linked to a hub (only if no link defined to them): link to entry
+  M.hosts.forEach(h=>{if(h.id===M.entry)return;const linked=M.hosts.some(o=>(o.links||[]).includes(h.id));if(!linked&&!(h.links||[]).length){const o=ent;s+='<line class="link'+(h.isolated?' cut':'')+'" x1="'+h.x+'" y1="'+h.y+'" x2="'+o.x+'" y2="'+o.y+'"/>';}});
+  M.hosts.forEach(h=>{
+    const st=hostStatus(h);const sel=selNode===h.id?' sel':'';
+    s+='<g class="node '+st+sel+'" data-id="'+h.id+'"><rect x="'+(h.x-52)+'" y="'+(h.y-28)+'" width="104" height="56" rx="12"/><text class="ic" x="'+h.x+'" y="'+(h.y-4)+'">'+(ICON[h.type]||'🖥️')+'</text><text x="'+h.x+'" y="'+(h.y+16)+'">'+h.label+'</text></g>';
+  });
+  svg.innerHTML=s;
+  svg.querySelectorAll('.node').forEach(n=>n.onclick=()=>{selNode=n.dataset.id;renderMap();renderDetail();});
+}
+function renderDetail(){
+  const d=$('detail');
+  if(!selNode){d.innerHTML='<div class="dim">Click a machine on the map to see its details. Use the terminal to connect and make changes.</div><div style="margin-top:10px"><b>Progress:</b> '+(M.total-M.issues.filter(i=>!i.fixed).length)+' / '+M.total+' findings fixed</div>';return;}
+  const h=M.H[selNode];const st=hostStatus(h);
+  const stTxt={'s-unk':'Not Checked','s-alert':'ALERT - Needs Attention','s-warn':'Open Findings','s-ok':'Secure','s-iso':'Isolated'}[st];
+  d.innerHTML='<div style="font-size:18px;font-weight:600">'+(ICON[h.type]||'')+' '+h.label+'</div><div class="kv" style="margin-top:8px"><span class="dim">Address</span><span>'+h.ip+'</span><span class="dim">System</span><span>'+h.os+'</span><span class="dim">Status</span><span>'+stTxt+'</span><span class="dim">Connection</span><span>'+(connected===h.id?'Connected':'Not Connected')+'</span></div><div style="margin-top:12px"><button class="btn sm" id="dConn">🔌 Connect In Terminal</button> <button class="btn sm" id="dAud">🔍 Run Audit</button></div>';
+  $('dConn').onclick=()=>{exec('connect '+h.id);cmdIn.focus();};
+  $('dAud').onclick=()=>{if(connected!==h.id)exec('connect '+h.id);exec('audit');cmdIn.focus();};
+}
+function renderRP(){
+  const r=$('rp');
+  if(rpTab==='obj'){
+    const fixed=M.issues.filter(i=>i.fixed).length;
+    let h=nextBoxHtml()+'<div class="dim">Mission Progress</div><div class="bar"><i style="width:'+Math.round(fixed/M.total*100)+'%"></i></div><div style="margin-bottom:10px">'+fixed+' of '+M.total+' findings fixed</div>';
+    M.goals.forEach((g,gi)=>{const all=M.issues.filter(i=>i.g===gi),f=all.filter(i=>i.fixed).length;h+='<div class="goal"><span class="ck">'+(f===all.length?'✅':'⬜')+'</span><div><div>'+g+'</div><div class="dim" style="font-size:13px">'+f+' / '+all.length+' fixed</div></div></div>';});
+    h+='<div style="margin-top:20px" class="dim">Score: <b style="color:var(--acc)">'+curScore()+'</b> &nbsp; Hints Used: '+M.hintsUsed+' &nbsp; Mistakes: '+M.wrong+'</div>';
+    h+='<div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="bQuit">🗺️ Back To Missions</button> <button class="btn sm" id="bRestart">🔄 Restart</button></div>';
+    r.innerHTML=h;const bn=$('bNext');if(bn)bn.onclick=()=>{exec(nextStep().cmd);cmdIn.focus();};$('bFix').onclick=()=>{CMDS.next(['fix']);cmdIn.focus();};$('bQuit').onclick=showMissions;$('bRestart').onclick=()=>startMission(M.id);
+  }else if(rpTab==='hints'){
+    let h='<h3 style="color:var(--acc)">Mission Hints</h3><div class="dim hintnote">Each hint reveals one step further and costs 30 points.</div>';
+    for(let i=0;i<M.revealed;i++)h+='<div class="hint"><b>Hint '+(i+1)+':</b> '+M.hints[i]+'</div>';
+    h+='<button class="btn sm hintbtn" id="bHint" '+(M.revealed>=M.hints.length?'disabled':'')+'>💡 Reveal Next Hint (-30)</button>';
+    h+='<h3 style="color:var(--acc)">Tricks Of The Trade</h3><ul style="line-height:1.55;padding-left:20px"><li>Read first, change second: <code>logs</code> then <code>audit</code> then fix.</li><li>Always <code>whois</code> an address before you <code>block</code> it.</li><li>Only disable what the business does not need. Stopping the till or the website is a mistake.</li><li>Rogue accounts get <code>lock</code>. Real people with stolen passwords get <code>passwd</code> and <code>enable mfa</code>.</li><li><code>isolate</code> before <code>restore</code>. Do not isolate healthy machines.</li><li>Decoy hosts exist - not every machine has a problem.</li><li>Press <span class="k">Tab</span> to autocomplete and <span class="k">↑</span> <span class="k">↓</span> for history.</li><li>Click any machine on the map, then <b>Run Audit</b> for a quick check.</li></ul>';
+    r.innerHTML=h;const hb=$('bHint');if(hb)hb.onclick=useHint;
+  }else{
+    r.innerHTML='<h3 style="color:var(--acc)">Command Sheet</h3>'+cheatTable();
+  }
+}
+function cheatTable(){
+  const rows=[['next','Not sure what to do? Suggests your next step (free)'],['next fix','Shows the exact command to type next (-30 points)'],['help','List all commands'],['alerts','Show the mission alerts again'],['hosts','List every machine - use first to see the network'],['connect <host>','Step 1 on each machine: open a session on it'],['logs','Step 2: read the logs for clues (who, when, from where)'],['audit','Step 3: see services, accounts, patches and protections'],['whois <ip>','Check an address in the logs before blocking it'],['disable <service>','Switch off a service the business does not need'],['enable <feature>','Turn on a missing protection (mfa, logging, backups...)'],['patch <name>','Install an update marked OUTDATED'],['passwd <user>','Reset a weak or compromised password'],['lock <user>','Disable an account that should not exist'],['block <ip>','Block a malicious address (firewall or router only)'],['isolate <host>','Cut an infected machine off the network'],['restore <host>','After isolate: rebuild it from backup'],['services / users / patches','Quick lists of one part of the audit'],['exit','Leave the current machine'],['hint / score / clear','Hint (-30), show score, clear screen']];
+  return '<table>'+rows.map(r=>'<tr><td><code>'+r[0].replace(/</g,'&lt;')+'</code></td><td>'+r[1]+'</td></tr>').join('')+'</table>';
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');rpTab=t.dataset.t;renderRP();});
+function useHint(){if(M.revealed<M.hints.length){M.revealed++;M.hintsUsed++;renderRP();}}
+function curScore(){return Math.max(100,1000-M.hintsUsed*30-M.wrong*75);}
+
+/* ---------- command engine ---------- */
+function cur(){if(!connected){out('You are not connected to a machine. Use "connect <host>" first.','err');return null;}return M.H[connected];}
+function penalty(msg){M.wrong++;out('MISTAKE (-75): '+msg,'err');renderRP();}
+function markFix(c,a,hid){
+  const it=M.issues.find(i=>!i.fixed&&i.c===c&&i.a===a&&(i.h===hid||c==='block'));
+  if(it){it.fixed=true;out('✔ Finding resolved.','ok');return true;}return false;
+}
+function hostArg(a){const id=(a||'').toLowerCase();return M.H[id]||M.hosts.find(h=>h.ip===a)||null;}
+
+const CMDS={
+ help(){out('Commands:','hd');out('  hosts, connect <host>, exit, alerts, audit, logs, services, users, patches','info');out('  whois <ip>, disable <service>, enable <feature>, patch <name>','info');out('  passwd <user>, lock <user>, block <ip>, isolate <host>, restore <host>','info');out('  next (what should I do now?), next fix (exact command, -30), hint, score, clear, help','info');},
+ clear(){term.innerHTML='';},
+ alerts(){out('SIEM Alerts:','warn');M.alerts.forEach(a=>out('  '+a,'warn'));},
+ hosts(){out('Machines On This Network:','hd');M.hosts.forEach(h=>out('  '+h.id.padEnd(11)+h.ip.padEnd(16)+h.label+(h.isolated?'  [ISOLATED]':''),'info'));},
+ connect(a){const h=hostArg(a[0]);if(!h){out('Unknown host. Type "hosts" to list machines.','err');return;}
+   if(h.isolated)out('Note: this machine is isolated; you are using the management console only.','warn');
+   h.visited=true;connected=h.id;selNode=h.id;out('Connected to '+h.label+' ('+h.ip+') - '+h.os,'ok');setPrompt();renderMap();renderDetail();},
+ exit(){if(!connected){out('Not connected.','dim');return;}out('Disconnected from '+M.H[connected].label+'.','dim');connected=null;setPrompt();},
+ whoami(){out(SAVE.name+' - '+rankName(),'info');},
+ services(){const h=cur();if(!h)return;out('Services on '+h.label+':','hd');h.svc.forEach(s=>out('  '+s.n.padEnd(16)+('port '+(s.p||'-')).padEnd(12)+(s.on?'RUNNING':'STOPPED').padEnd(10)+(s.ex?'Reachable From: Internet':'Reachable From: Internal'),s.on?'info':'dim'));},
+ users(){const h=cur();if(!h)return;out('Accounts on '+h.label+':','hd');h.usr.forEach(u=>{out('  '+u.n.padEnd(16)+(u.locked?'LOCKED':'ACTIVE').padEnd(9)+'password: '+(u.weak?'weak':'strong').padEnd(8)+u.info,'info');if(M.tags&&u.risk&&!u.locked&&(u.weak||!u.legit))out('      [RISK] '+u.risk,'warn');});},
+ patches(){const h=cur();if(!h)return;out('Patches on '+h.label+':','hd');h.pat.forEach(p=>{out('  '+p.n.padEnd(20)+('installed '+p.cur).padEnd(18)+('latest '+p.latest).padEnd(14)+(p.done?'UP TO DATE':'OUTDATED'),p.done?'ok':'warn');if(M.tags&&p.risk&&!p.done)out('      [RISK] '+p.risk,'warn');});},
+ logs(){const h=cur();if(!h)return;h.logged=true;out('Logs from '+h.label+':','hd');h.logs.forEach(l=>out('  '+l,'dim'));},
+ audit(){const h=cur();if(!h)return;h.audited=true;out('=== Security Audit: '+h.label+' ('+h.ip+') ===','hd');out('System: '+h.os,'dim');
+   out('Services:','info');h.svc.forEach(s=>{out('  '+s.n.padEnd(16)+('port '+(s.p||'-')).padEnd(12)+(s.on?'RUNNING':'STOPPED').padEnd(10)+(s.ex?'Internet':'Internal'),s.on?'':'dim');if(M.tags&&s.on&&!s.need&&s.risk)out('      [RISK] '+s.risk,'warn');});
+   out('Accounts:','info');h.usr.forEach(u=>{out('  '+u.n.padEnd(16)+(u.locked?'LOCKED':'ACTIVE').padEnd(9)+'password: '+(u.weak?'weak':'strong').padEnd(8)+u.info);if(M.tags&&u.risk&&!u.locked&&(u.weak||!u.legit))out('      [RISK] '+u.risk,'warn');});
+   out('Patches:','info');h.pat.forEach(p=>{out('  '+p.n.padEnd(20)+(p.done?'UP TO DATE':'OUTDATED ('+p.cur+' -> '+p.latest+')'),p.done?'ok':'warn');if(M.tags&&p.risk&&!p.done)out('      [RISK] '+p.risk,'warn');});
+   if(h.feat.length){out('Protections:','info');h.feat.forEach(f=>{out('  '+f.n.padEnd(20)+(f.on?'ON':'OFF'),f.on?'ok':'warn');if(M.tags&&f.risk&&!f.on)out('      [RISK] '+f.risk,'warn');});}
+   renderMap();renderDetail();},
+ whois(a){const ip=a[0];if(!ip){out('Usage: whois <ip>','err');return;}out(ip+': '+(M.whois[ip]||'No information. Treat as unknown - do not block without evidence.'),M.whois[ip]&&M.whois[ip].includes('MALICIOUS')?'err':'info');},
+ disable(a){const h=cur();if(!h)return;const n=a[0];const s=h.svc.find(x=>x.n===n);if(!s){out('No such service. Try "services".','err');return;}
+   if(!s.on){out(n+' is already stopped.','dim');return;}
+   if(s.need){penalty(n+' is needed by the business. Change rolled back.');return;}
+   s.on=false;out('Service '+n+' stopped and disabled.','ok');markFix('disable',n,h.id);afterChange();},
+ enable(a){const h=cur();if(!h)return;const n=a[0];const f=h.feat.find(x=>x.n===n);if(!f){out('No such protection on this host. Try "audit".','err');return;}
+   if(f.on){out(n+' is already on.','dim');return;}f.on=true;out('Protection '+n+' enabled.','ok');markFix('enable',n,h.id);afterChange();},
+ patch(a){const h=cur();if(!h)return;const n=a[0];const p=h.pat.find(x=>x.n===n);if(!p){out('No such patch. Try "patches".','err');return;}
+   if(p.done){out(n+' is already up to date.','dim');return;}p.done=true;p.cur=p.latest;out('Installed '+n+' '+p.latest+'. Restart complete.','ok');markFix('patch',n,h.id);afterChange();},
+ passwd(a){const h=cur();if(!h)return;const n=a[0];const u=h.usr.find(x=>x.n===n);if(!u){out('No such user. Try "users".','err');return;}
+   if(!u.weak){out(n+' already has a strong password.','dim');return;}u.weak=false;out('Password for '+n+' reset to a strong random value. User must change it on next login.','ok');markFix('passwd',n,h.id);afterChange();},
+ lock(a){const h=cur();if(!h)return;const n=a[0];const u=h.usr.find(x=>x.n===n);if(!u){out('No such user. Try "users".','err');return;}
+   if(u.locked){out(n+' is already locked.','dim');return;}if(u.legit){penalty(n+' is a real staff account. Locking it stops them working. Rolled back - reset the password instead if it is compromised.');return;}
+   u.locked=true;out('Account '+n+' locked and sessions ended.','ok');markFix('lock',n,h.id);afterChange();},
+ block(a){const h=cur();if(!h)return;if(!h.fw){out('Firewall rules live on a firewall or router. Connect to one first.','err');return;}const ip=a[0];if(!ip){out('Usage: block <ip>','err');return;}
+   if(M.blocked.includes(ip)){out(ip+' is already blocked.','dim');return;}
+   if(M.trusted.includes(ip)||/^(10\.|172\.16\.|192\.168\.)/.test(ip)||ip==='192.0.2.10'||ip==='192.0.2.50'){penalty('You tried to block '+ip+', a trusted/internal address. Rule removed.');return;}
+   if(!(M.whois[ip]||'').includes('MALICIOUS')&&!M.issues.some(i=>i.c==='block'&&i.a===ip)){penalty(ip+' has no evidence of malicious activity. Rule removed.');return;}
+   M.blocked.push(ip);out('Firewall rule added: DENY '+ip+' (inbound and outbound).','ok');markFix('block',ip,h.id);afterChange();},
+ isolate(a){const h=hostArg(a[0]);if(!h){out('Usage: isolate <host>','err');return;}if(h.isolated){out(h.label+' is already isolated.','dim');return;}
+   if(!M.issues.some(i=>i.c==='isolate'&&i.a===h.id)){penalty(h.label+' is healthy. Isolating it disrupts the business. Rolled back.');return;}
+   h.isolated=true;out(h.label+' isolated from the network. Links cut.','ok');markFix('isolate',h.id,h.id);afterChange();},
+ restore(a){const h=hostArg(a[0]);if(!h){out('Usage: restore <host>','err');return;}
+   if(!h.isolated){out('Isolate the machine before restoring it, or it may be reinfected.','warn');return;}
+   if(!M.issues.some(i=>i.c==='restore'&&i.a===h.id)){out('Nothing to restore.','dim');return;}
+   out('Restoring '+h.label+' from last known-good backup...','info');h.cleaned=true;h.isolated=false;out(h.label+' rebuilt and reconnected to the network.','ok');markFix('restore',h.id,h.id);afterChange();},
+ next(a){if(a[0]==='fix'){const f=exactFix();if(!f){out('Nothing left to fix.','dim');return;}M.hintsUsed++;M.lastFix=f;out('Exact fix (-30 points): '+f.text,'info');renderRP();return;}const n=nextStep();out('Next Step: '+n.text,'info');if(n.cmd)out('  Suggested command: '+n.cmd,'dim');out('  Need the exact answer? Type: next fix   (-30 points)','dim');},
+ hint(){if(M.revealed>=M.hints.length){out('No more hints for this mission.','dim');return;}useHint();out('Hint '+M.revealed+': '+M.hints[M.revealed-1]+'  (-30 points)','info');rpTab='hints';document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==='hints'));renderRP();},
+ score(){out('Score: '+curScore()+'   Hints: '+M.hintsUsed+'   Mistakes: '+M.wrong+'   Fixed: '+M.issues.filter(i=>i.fixed).length+'/'+M.total,'info');}
+};
+CMDS.what=CMDS.next;CMDS.ls=CMDS.hosts;CMDS.ssh=CMDS.connect;CMDS.disconnect=CMDS.exit;
+const KIND_TXT={disable:'disable <service>',enable:'enable <protection>',patch:'patch <name>',passwd:'passwd <user>',lock:'lock <user>',block:'block <ip> (whois it first)',isolate:'isolate <host>',restore:'restore <host>'};
+function kindsFor(hid){const k=[];M.issues.forEach(i=>{if(!i.fixed&&(hid==null||i.h===hid)&&!k.includes(i.c))k.push(i.c);});return k.map(x=>KIND_TXT[x]);}
+function orderedHosts(){return M.hosts.filter(h=>h.alert).concat(M.hosts.filter(h=>!h.alert));}
+function nextStep(){
+  if(M.done)return{text:'Mission complete. Well done!'};
+  const c=connected?M.H[connected]:null;
+  if(c&&!c.logged)return{text:'Read the logs on '+c.label+' for clues about what happened.',cmd:'logs'};
+  if(c&&!c.audited)return{text:'Run a security audit on '+c.label+' to see its services, accounts, patches and protections.',cmd:'audit'};
+  if(c&&openCount(c.id)>0){const k=kindsFor(c.id);return{text:c.label+' still has open findings. Compare the audit with the logs, then use: '+k.join(' | ')+'. Stuck? Press Show Exact Fix.'};}
+  const t=orderedHosts().find(h=>!(h.visited&&h.logged&&h.audited));
+  if(t)return{text:(c?c.label+' looks secure. ':'')+'Next machine to check: '+t.label+'. Connect to it, then read its logs and run an audit.',cmd:'connect '+t.id};
+  const o=orderedHosts().find(h=>openCount(h.id)>0);
+  return{text:'Every machine has been checked but findings remain. Go back to a machine that is not green and use: '+kindsFor(null).join(' | ')+'.',cmd:o?'connect '+o.id:undefined};
+}
+function exactFix(){
+  const open=M.issues.filter(i=>!i.fixed);if(!open.length)return null;
+  const it=open.find(i=>connected&&i.h===connected)||open[0];
+  const h=M.H[it.h];
+  const need=(['isolate','restore'].includes(it.c)||connected===it.h)?'':'connect '+it.h+', then ';
+  return{issue:it,text:need+it.c+' '+it.a+(['isolate','restore'].includes(it.c)?'':'   (on '+h.label+')')};
+}
+function nextBoxHtml(){
+  const n=nextStep();let h='<div class="nextbox"><div class="nh">🧭 What Do I Do Next?</div><div>'+n.text+'</div>';
+  if(M.lastFix&&!M.lastFix.issue.fixed)h+='<div class="fixline"><b>Exact Fix:</b> <code>'+M.lastFix.text.replace(/</g,'&lt;')+'</code></div>';
+  h+='<div class="row">';if(n.cmd)h+='<button class="btn sm" id="bNext">▶️ Run: '+n.cmd+'</button>';
+  h+='<button class="btn sm" id="bFix"'+(M.done?' disabled':'')+'>🔑 Show Exact Fix (-30)</button></div></div>';return h;
+}
+function afterChange(){renderMap();renderDetail();renderRP();}
+
+function exec(line){
+  line=line.trim();if(!line||!M)return;
+  out($('prompt').textContent+' '+line,'cmd');hist.push(line);hi=hist.length;
+  const parts=line.split(/\s+/);const c=parts[0].toLowerCase();const f=CMDS[c];
+  if(!f){out('Unknown command "'+c+'". Type "help" for the command list.','err');return;}
+  f(parts.slice(1));
+  if(!M.done)renderRP();
+  if(!M.done&&M.issues.every(i=>i.fixed))finish();
+}
+cmdIn.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){const v=cmdIn.value;cmdIn.value='';exec(v);}
+  else if(e.key==='ArrowUp'){if(hi>0){hi--;cmdIn.value=hist[hi]||'';}e.preventDefault();}
+  else if(e.key==='ArrowDown'){if(hi<hist.length){hi++;cmdIn.value=hist[hi]||'';}e.preventDefault();}
+  else if(e.key==='Tab'){e.preventDefault();complete();}
+});
+$('termwrap').addEventListener('click',()=>cmdIn.focus());
+function complete(){
+  const v=cmdIn.value;const p=v.split(/\s+/);let pool=[];
+  if(p.length<=1)pool=Object.keys(CMDS).filter(k=>!['ls','ssh','disconnect'].includes(k));
+  else{const c=p[0].toLowerCase(),h=connected?M.H[connected]:null;
+    if(['connect','isolate','restore'].includes(c))pool=M.hosts.map(x=>x.id);
+    else if(h&&['disable'].includes(c))pool=h.svc.map(x=>x.n);
+    else if(h&&c==='enable')pool=h.feat.map(x=>x.n);
+    else if(h&&c==='patch')pool=h.pat.map(x=>x.n);
+    else if(h&&['passwd','lock'].includes(c))pool=h.usr.map(x=>x.n);}
+  const last=p[p.length-1].toLowerCase();const m=pool.filter(x=>x.toLowerCase().startsWith(last));
+  if(m.length===1){p[p.length-1]=m[0];cmdIn.value=p.join(' ')+' ';}
+  else if(m.length>1)out(m.join('   '),'dim');
+}
+
+/* ---------- mission complete ---------- */
+function finish(){
+  M.done=true;const sc=curScore();const stars=sc>=900?3:sc>=700?2:1;
+  SAVE.done[M.id]=true;if(!SAVE.best[M.id]||sc>SAVE.best[M.id])SAVE.best[M.id]=sc;writeSave();
+  out('');out('★ ALL FINDINGS RESOLVED - MISSION COMPLETE ★','ok');
+  const next=MISSIONS.find(m=>m.id===M.id+1);
+  const mb=$('mbox');
+  mb.innerHTML='<div class="res"><h1>🎉 Mission Complete</h1><h2>'+M.name+'</h2><div class="st">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</div><div class="big-score">'+sc+' Points</div><p class="dim">Hints Used: '+M.hintsUsed+' &nbsp;|&nbsp; Mistakes: '+M.wrong+'</p><p style="max-width:560px;margin:14px auto">Network secured. In a real incident you would now write an incident report, review lessons learned and keep monitoring. Well done, '+SAVE.name+'.</p><div style="display:flex;gap:12px;justify-content:center;margin-top:18px"><button class="btn" id="rM">🗺️ Missions</button><button class="btn" id="rR">🔁 Replay</button>'+(next?'<button class="btn pri" id="rN">▶️ Next Mission</button>':'')+'</div></div>';
+  $('modal').classList.add('on');
+  $('rM').onclick=()=>{closeModal();showMissions();};$('rR').onclick=()=>{closeModal();startMission(M.id);};
+  if(next)$('rN').onclick=()=>{closeModal();startMission(next.id);};
+  renderMap();renderRP();
+}
+
+/* ---------- modal: how to play / help / about ---------- */
+function closeModal(){$('modal').classList.remove('on');if($('game').classList.contains('active'))cmdIn.focus();}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+function openInfo(tab){
+  const mb=$('mbox');
+  mb.innerHTML='<div class="tabs" style="padding:14px 20px 0"><button class="tab" data-i="how">📖 How To Play</button><button class="tab" data-i="help">❓ Help</button><button class="tab" data-i="about">ℹ️ About &amp; Copyright</button><button class="btn sm cbtn" id="cl">✖ Close</button></div><div class="mb" id="ib"></div>';
+  const set=t=>{mb.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.i===t));$('ib').innerHTML=INFO[t]();$('ib').scrollTop=0;};
+  mb.querySelectorAll('.tab').forEach(x=>x.onclick=()=>set(x.dataset.i));
+  $('cl').onclick=closeModal;set(tab);$('modal').classList.add('on');
+}
+const INFO={
+how:()=>'<h2>How To Play Network Defender</h2><p>You are a <b>blue team</b> defender: the person who protects a network. Every mission drops you into a fictional company with an incident in progress. Investigate, decide, and fix - without breaking the business.</p><h3>1. The Goal</h3><p>Fix every finding on the network. The <b>Objectives</b> tab shows broad goals and a progress bar. The mission ends when every finding is resolved.</p><h3>2. The Screen</h3><ul><li><b>Left:</b> The topology map. Coloured outlines show each machine\'s state. Click a machine for details, or to connect and audit it.</li><li><b>Middle:</b> The terminal. This is where you type commands.</li><li><b>Right:</b> Objectives, Hints &amp; Tricks, and the Command Sheet.</li></ul><h3>3. Stuck? Finding The Next Step</h3><ul><li>The <b>What Do I Do Next?</b> box at the top of the Objectives tab always suggests the next move. Press its <b>Run</b> button to type the command for you.</li><li>In the terminal, type <code>next</code> for the same advice (free).</li><li>Still stuck? <code>next fix</code> or <b>Show Exact Fix</b> shows the exact command to type for the next open finding. It costs 30 points.</li><li>The order to follow on every machine is: <code>connect</code>, <code>logs</code>, <code>audit</code>, then fix what looks wrong.</li><li>When a machine turns <b>green</b> on the map it is finished - move to the next one.</li></ul><h3>4. A Good Routine</h3><ol><li>Read the <b>alerts</b> and the story.</li><li><code>connect</code> to a machine and read its <code>logs</code>.</li><li>Run <code>audit</code> to see services, accounts, patches and protections.</li><li>Use <code>whois</code> on addresses you do not recognise.</li><li>Fix problems: <code>disable</code>, <code>enable</code>, <code>patch</code>, <code>passwd</code>, <code>lock</code>, <code>block</code>.</li><li>If a machine is infected: <code>isolate</code> it, then <code>restore</code> it.</li></ol><h3>5. Map Colours</h3><ul><li><b>Grey:</b> Not checked yet.</li><li><b>Red (pulsing):</b> A SIEM alert is attached and findings remain.</li><li><b>Amber:</b> You audited it and findings remain.</li><li><b>Green:</b> Secure.</li><li><b>Purple dashed:</b> Isolated from the network.</li></ul><h3>6. Scoring</h3><p>Each mission starts at 1000 points. A hint costs 30. A mistake costs 75: blocking a trusted address, disabling something the business needs, locking a real staff account, or isolating a healthy machine. 900+ is three stars, 700+ is two stars. The minimum score is 100.</p><h3>7. Mission List</h3><ol><li>Pine Street Bakery (Rookie) - tags show risky items.</li><li>Harbourview Dental Clinic (Easy) - contain an infected PC.</li><li>Redgum Logistics (Medium) - no tags, read the evidence.</li><li>Southern Cross Credit Union (Hard) - stolen login and ransomware.</li><li>Meridian Data Centre (Expert) - multi-stage campaign with decoys.</li></ol><p>Each mission unlocks after you complete the one before it.</p><h3>8. Tips</h3><ul><li><span class="k">Tab</span> autocompletes commands, hosts, services and users.</li><li><span class="k">↑</span> / <span class="k">↓</span> scroll through your command history.</li><li>Not every machine is broken. Decoys test whether you read the evidence.</li><li>Stuck? Use the Hints tab - hints go from gentle nudges to the full answer.</li></ul>',
+help:()=>'<h2>Help</h2><h3>Command Reference</h3>'+cheatTable()+'<h3>Frequently Asked Questions</h3><p><b>I do not know what to do next.</b><br>Check the What Do I Do Next? box on the Objectives tab, or type <code>next</code>. <code>next fix</code> gives the exact command for 30 points.</p><p><b>It says I need to connect first.</b><br>Most commands act on one machine. Use <code>connect &lt;host&gt;</code> (or click a machine and press Connect).</p><p><b>"block" says to connect to a firewall.</b><br>Firewall rules live on the firewall or router. Connect to it, then block.</p><p><b>Why was my change rolled back?</b><br>You tried something that would hurt the business, such as stopping a needed service or locking a real staff member. It costs 75 points and nothing changes.</p><p><b>My progress is gone.</b><br>Progress is stored in your browser. Use the same browser and the same file location, and do not clear site data.</p><p><b>How do I leave a mission?</b><br>Use <b>Back To Missions</b> on the Objectives tab or the Missions button at the top.</p><p><b>Is this real hacking?</b><br>No. It is a game about defending fictional networks. Nothing in it touches real systems.</p>',
+about:()=>'<h2>About Network Defender</h2><p style="font-size:20px"><b>Version '+VERSION+'</b></p><p>Network Defender: Blue Team Command is a single-file browser game that teaches basic cyber defence ideas - logs, audits, patching, least privilege, containment and recovery - using five fictional networks.</p><h3>Version History</h3><ul><li><b>1.0.2</b> - New What Do I Do Next? helper, next and next fix commands, clearer command sheet and guide.</li><li><b>1.0.1</b> - Tidier tabs and extra spacing on the right-hand panel.</li><li><b>1.0.0</b> - First release: 5 missions, terminal, topology map, hints and full guide.</li></ul><h3>Copyright</h3><p>&copy; 2026 Kerwin Jones. All rights reserved.</p><p>Network Defender is an original work of fiction. All companies, people, machines, malware families and crime groups in this game are made up. Any resemblance to real organisations is a coincidence. Addresses in the 192.0.2.0/24, 198.51.100.0/24 and 203.0.113.0/24 ranges are reserved for documentation and examples, and the private 10.x, 172.16.x and 192.168.x ranges are used for the pretend internal networks.</p><p>All trademarks mentioned or implied belong to their respective owners. This game is not affiliated with or endorsed by any company.</p><h3>Technical</h3><p>Built with plain HTML, CSS and JavaScript in one file. No internet connection, accounts or installs are needed. Your profile and scores are saved locally in your browser.</p>'
+};
+$('nMissions').onclick=()=>{if(SAVE.name)showMissions();else show('welcome');};
+$('nHow').onclick=()=>openInfo('how');
+$('nHelp').onclick=()=>openInfo('help');
+$('nProfile').onclick=()=>{$('pname').value=SAVE.name;pickedAv=SAVE.av;buildAvatars();show('welcome');};
+
+/* ---------- init ---------- */
+loadSave();$('verTag').textContent='v'+VERSION;
+if(SAVE.name){$('pname').value=SAVE.name;pickedAv=SAVE.av;}
+buildAvatars();
+</script>
+</body>
+</html>
