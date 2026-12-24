@@ -8,8 +8,8 @@ window.JONESWARE = {
     "person": "Kerwin Jones",
     "role": "Founder & Developer",
     "place": "Melbourne, Australia",
-    "email": "",
-    "version": "1.0.0",
+    "email": "jonesware.apps@gmail.com",
+    "version": "1.0.1",
     "updated": "25 December 2026",
     "startYear": 2026
   },
