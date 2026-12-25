@@ -36,16 +36,17 @@ R.home=function(){
   title("");
   var A=J.projects,cur=0,touched=false,calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
   var words=S.tagline.split(/(?<=\.)\s+/),lines=words.length>3?[words.slice(0,-1).join(" "),words[words.length-1]]:[S.tagline];
-  app.innerHTML='<div class="wrap"><section class="hero"><div><h1>'+esc(S.name)+'</h1><p class="say">'+lines.map(esc).join("<br>")+'</p><p class="who">'+esc(S.person)+", "+esc(S.role)+'</p><div class="btns">'+btn("apps.html","apps","See The Apps",1)+btn("games.html","games","Play The Games")+'</div></div>'+
+  app.innerHTML='<div class="wrap"><section class="hero"><div class="intro"><h1>'+esc(S.name)+'</h1><p class="say">'+lines.map(function(l){return "<span>"+esc(l)+"</span>"}).join(" ")+'</p><p class="who">'+esc(S.person)+", "+esc(S.role)+'</p><div class="btns">'+btn("apps.html","apps","See The Apps",1)+btn("games.html","games","Play The Games")+'</div></div>'+
    '<div class="stage"><div class="deck">'+A.map(function(p,i){return '<a class="win" href="'+link(p)+'" data-i="'+i+'" data-id="'+p.id+'"><span class="wt"><img src="'+ico(p)+'" alt=""><span>'+esc(p.name)+'</span><span>Version '+esc(p.version)+'</span></span><img class="shot" src="'+img(p.shots[0])+'" alt="Screenshot of '+esc(p.name)+'"></a>'}).join("")+'</div><div class="under"><p></p><div class="btns"></div></div></div></section>'+
    '<div class="dockrow"><div class="dock glass" role="group" aria-label="Choose A Project">'+A.map(function(p,i){return (i&&p.group!==A[i-1].group?'<span class="sep"></span>':"")+'<button aria-pressed="false" aria-label="Show '+esc(p.name)+'" data-i="'+i+'"><img src="'+ico(p)+'" alt=""><span class="lab">'+esc(p.name)+"</span></button>"}).join("")+'</div></div>'+
    '<section class="next glass"><div><h2>Coming Next: '+esc(J.jonesspec.name)+'</h2><strong>'+esc(J.jonesspec.tagline)+"</strong><p>"+esc(J.jonesspec.intro)+'</p></div>'+btn("jonesspec.html","jonesspec","Try The Idea",1)+"</section></div>";
-  var wins=[].slice.call(app.querySelectorAll(".win")),dock=app.querySelector(".dock"),bs=[].slice.call(dock.querySelectorAll("button")),deck=app.querySelector(".deck"),stage=app.querySelector(".stage"),un=app.querySelector(".under"),n=A.length;
+  var wins=[].slice.call(app.querySelectorAll(".win")),dock=app.querySelector(".dock"),bs=[].slice.call(dock.querySelectorAll("button")),stage=app.querySelector(".stage"),un=app.querySelector(".under"),n=A.length;
   function show(i){
     cur=(i+n)%n;
-    wins.forEach(function(w,k){var d=(k-cur+n)%n,front=d===0,seen=d<3,gone=d===n-1;
-      w.style.transform=gone?"translate3d(-7%,6%,60px)":"translate3d("+Math.min(d,3)*7+"%,"+-Math.min(d,3)*6.2+"%,"+-Math.min(d,3)*30+"px)";w.style.opacity=seen?1:0;w.style.zIndex=20-(gone?0:d);w.style.filter=front||gone?"none":"brightness("+(.88-d*.17)+")";
-      w.style.pointerEvents=seen?"auto":"none";w.tabIndex=front?0:-1;w.setAttribute("aria-hidden",!front)});
+    /* the chosen window sits in the exact centre; the others fan out evenly, as mirror images, on both sides */
+    wins.forEach(function(w,k){var d=(k-cur+n)%n;if(d>n/2)d-=n;var a=Math.abs(d),e=Math.min(a,3),side=d<0?-1:1,front=d===0,seen=a<3;
+      w.style.transform="translate3d("+side*[0,42,71,86][e]+"%,0,0) scale("+[1,.82,.66,.55][e]+")";w.style.opacity=seen?1:0;w.style.zIndex=20-e;w.style.filter="brightness("+[1,.58,.36,.3][e]+")";
+      w.classList.toggle("r",d>0);w.style.pointerEvents=seen?"auto":"none";w.tabIndex=front?0:-1;w.setAttribute("aria-hidden",!front)});
     bs.forEach(function(b,k){b.setAttribute("aria-pressed",k===cur)});
     var p=A[cur];un.firstChild.textContent=p.short;un.lastChild.innerHTML=(p.play?btn(playUrl(p),"play","Play Now",1):"")+btn(link(p),"more","See More");
   }
@@ -54,8 +55,6 @@ R.home=function(){
   wins.forEach(function(w,i){w.addEventListener("click",function(e){if(i!==cur){e.preventDefault();e.stopImmediatePropagation();mine();show(i)}})});
   addEventListener("keydown",function(e){if(e.target.closest&&e.target.closest("input,textarea,select"))return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){mine();show(cur+(e.key==="ArrowRight"?1:-1));if(dock.contains(document.activeElement))bs[cur].focus()}});
   if(!calm&&matchMedia("(hover:hover)").matches){
-    stage.parentNode.addEventListener("pointermove",function(e){var r=deck.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;x=Math.max(-1,Math.min(1,x));y=Math.max(-1,Math.min(1,y));deck.style.transform="rotateY("+x*7+"deg) rotateX("+-y*5+"deg)"});
-    stage.parentNode.addEventListener("pointerleave",function(){deck.style.transform=""});
     dock.addEventListener("pointermove",function(e){bs.forEach(function(b){var r=b.getBoundingClientRect(),d=Math.abs(e.clientX-r.left-r.width/2);b.firstChild.style.setProperty("--s",1+.36*Math.max(0,1-d/120))})});
     dock.addEventListener("pointerleave",function(){bs.forEach(function(b){b.firstChild.style.removeProperty("--s")})});
   }
