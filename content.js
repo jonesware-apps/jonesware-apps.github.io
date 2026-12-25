@@ -9,8 +9,8 @@ window.JONESWARE = {
     "role": "Founder & Developer",
     "place": "Melbourne, Australia",
     "email": "jonesware.apps@gmail.com",
-    "version": "1.0.3",
-    "updated": "25 December 2026",
+    "version": "1.0.4",
+    "updated": "26 December 2026",
     "startYear": 2026
   },
 
