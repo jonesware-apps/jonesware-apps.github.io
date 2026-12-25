@@ -159,4 +159,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:10px 30px;flex-wrap:
 .shops{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}.shops h4{margin:0 0 6px;font-size:17.5px;font-weight:600}
 .shops table{width:100%;border-collapse:collapse;font-size:16.5px}.shops td{padding:10px 0;border-bottom:1px solid var(--line)}.shops tr:last-child td{border:0;padding-bottom:0}.shops td:last-child{text-align:right;font-weight:600}.shops .yes{color:#7fe8da}.shops .no{color:var(--soft)}
 .sec,#demo{scroll-margin-top:96px}
-
+/* the plain text version of each page is there for search engines; it stays hidden while the real page is drawn */
+.js #app:not(.ready){visibility:hidden}
+.plain{padding:40px 0}.plain h2{margin:26px 0 8px}.plain a{color:#8fc4ff}

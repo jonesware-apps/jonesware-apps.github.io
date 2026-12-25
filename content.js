@@ -9,7 +9,7 @@ window.JONESWARE = {
     "role": "Founder & Developer",
     "place": "Melbourne, Australia",
     "email": "jonesware.apps@gmail.com",
-    "version": "1.0.4",
+    "version": "1.1.0",
     "updated": "26 December 2026",
     "startYear": 2026
   },
@@ -28,6 +28,7 @@ window.JONESWARE = {
   "projects": [
     {
       "id": "hardwarescope",
+      "headline": "PC Hardware Info & Health Checker",
       "name": "HardwareScope",
       "group": "app",
       "tag": "Rust",
@@ -50,6 +51,7 @@ window.JONESWARE = {
     },
     {
       "id": "line-doctor",
+      "headline": "Internet Health Monitor For Windows",
       "name": "Line Doctor",
       "group": "app",
       "tag": "Rust",
@@ -72,6 +74,7 @@ window.JONESWARE = {
     },
     {
       "id": "joneslink",
+      "headline": "Control A Linux PC From Windows",
       "name": "JonesLink",
       "group": "app",
       "tag": "Rust",
@@ -94,6 +97,7 @@ window.JONESWARE = {
     },
     {
       "id": "jonespdf",
+      "headline": "PDF Reader, Form Filler & Editor",
       "name": "JonesPDF",
       "group": "app",
       "tag": "Rust",
@@ -116,6 +120,7 @@ window.JONESWARE = {
     },
     {
       "id": "network-defender",
+      "headline": "Network Security Game",
       "name": "Network Defender",
       "group": "game",
       "tag": "HTML",
@@ -138,6 +143,7 @@ window.JONESWARE = {
     },
     {
       "id": "royal-gambit-chess",
+      "headline": "Free Browser Chess With A Coach",
       "name": "Royal Gambit Chess",
       "group": "game",
       "tag": "HTML",
@@ -160,6 +166,7 @@ window.JONESWARE = {
     },
     {
       "id": "jade-lantern-mahjong",
+      "headline": "Free Mahjong Solitaire",
       "name": "Jade Lantern Mahjong",
       "group": "game",
       "tag": "HTML",
@@ -182,6 +189,7 @@ window.JONESWARE = {
     },
     {
       "id": "swirlcraft-studio",
+      "headline": "Gear Drawing Toy For Your Browser",
       "name": "Swirlcraft Studio",
       "group": "game",
       "tag": "HTML",

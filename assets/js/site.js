@@ -8,11 +8,13 @@ var P={home:'<path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5"/>',apps:'<rect x="3" y="4
 var ic=function(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>'};
 window.JW={ic:ic,esc:esc};
 var by=function(id){return J.projects.find(function(p){return p.id===id})};
-var link=function(p){return "project.html?id="+encodeURIComponent(p.id)};
+var link=function(p){return p.id+".html"};
 var playUrl=function(p){return "play.html?id="+encodeURIComponent(p.id)};
+var pid=document.body.dataset.id||new URLSearchParams(location.search).get("id");
 var img=function(n,s){return "images/"+n+(s?"-small":"")+".webp"};
 var ico=function(p){return "assets/icons/"+p.icon};
-var title=function(t){document.title=t?t+" | "+S.name:S.name+" | "+S.tagline};
+/* every page already has its own title for Google, so only the shared pages set one here */
+var title=function(t){if(page==="play"||page==="lost"||!document.querySelector('link[rel="canonical"]'))document.title=t?t+" | "+S.name:S.name+" | "+S.tagline};
 var btn=function(h,i,t,m){return '<a class="btn'+(m?" main":"")+'" href="'+h+'">'+ic(i)+t+'</a>'};
 var ticks=function(a){return '<ul class="ticks">'+a.map(function(x){return "<li>"+ic("tick")+"<span>"+esc(x)+"</span></li>"}).join("")+"</ul>"};
 
@@ -20,7 +22,7 @@ var ticks=function(a){return '<ul class="ticks">'+a.map(function(x){return "<li>
 var NAV=[["home","index.html","Home"],["apps","apps.html","Apps"],["games","games.html","Games & Creative"],["jonesspec","jonesspec.html","JonesSpec"],["about","about.html","About"],["contact","contact.html","Contact"]];
 function chrome(){
   var here=page;
-  if(page==="project"){var p=by(new URLSearchParams(location.search).get("id"));here=p?p.group==="game"?"games":"apps":"";}
+  if(page==="project"){var p=by(pid);here=p?p.group==="game"?"games":"apps":"";}
   var h=document.createElement("header");h.className="top";
   h.innerHTML='<a class="skip" href="#app">Skip To Content</a><div class="wrap"><div class="bar"><a class="brand" href="index.html"><img src="assets/icons/logo.svg" alt="" width="38" height="38">'+esc(S.name)+'</a><button class="menu" aria-label="Menu" aria-expanded="false">'+ic("menu")+'</button><nav class="nav" aria-label="Main">'+NAV.map(function(n){return '<a href="'+n[1]+'"'+(n[0]===here?' aria-current="page"':"")+'>'+ic(n[0])+esc(n[2])+"</a>"}).join("")+"</nav></div></div>";
   document.body.insertBefore(h,app);
@@ -72,9 +74,10 @@ function list(group){
 R.apps=function(){list("app")};R.games=function(){list("game")};
 
 R.project=function(){
-  var p=by(new URLSearchParams(location.search).get("id"));if(!p)return lost();
+  var p=by(pid);if(!p)return lost();
+  if(!document.body.dataset.id)return location.replace(link(p)); /* old style links still work */
   try{sessionStorage.setItem("jw-last",p.id)}catch(e){}
-  title(p.name);var m=document.querySelector('meta[name="description"]');if(m)m.content=p.short;
+  title(p.name);
   var g=J.projects.filter(function(x){return x.group===p.group}),i=g.indexOf(p),a=g[(i-1+g.length)%g.length],b=g[(i+1)%g.length];
   app.innerHTML='<div class="wrap"><div class="proj"><div><button class="big" aria-label="Make The Picture Bigger"><img src="'+img(p.shots[0])+'" alt=""></button><div class="thumbs">'+p.shots.map(function(s,k){return '<button aria-pressed="'+(k===0)+'"><img src="'+img(s,1)+'" alt=""><span>'+esc(p.captions[k]||"")+"</span></button>"}).join("")+'</div></div><div class="side"><div class="info glass"><div class="name"><img src="'+ico(p)+'" alt=""><h1>'+esc(p.name)+'</h1></div><div class="meta"><span class="tag '+esc(p.tag)+'">'+esc(p.tag)+'</span>Version '+esc(p.version)+'</div><p>'+esc(p.about)+"</p>"+ticks(p.features)+'<p class="ver">Runs On: '+esc(p.runsOn)+"</p>"+(p.play?'<div class="btns">'+btn(playUrl(p),"play","Play Now",1)+"</div>":"")+'</div><section class="why glass"><h2>Why I Built It</h2><p>'+esc(p.why)+'</p></section></div></div><nav class="pager" aria-label="More Projects">'+btn(link(a),"back",esc(a.name))+btn(p.group==="app"?"apps.html":"games.html",p.group==="app"?"apps":"games",p.group==="app"?"All Apps":"All Games")+'<a class="btn" href="'+link(b)+'">'+esc(b.name)+ic("fwd")+"</a></nav></div><dialog aria-label=\"Bigger Picture\"><img alt=\"\"></dialog>";
   var big=app.querySelector(".big img"),th=[].slice.call(app.querySelectorAll(".thumbs button")),d=app.querySelector("dialog"),k=0;
@@ -85,7 +88,7 @@ R.project=function(){
 };
 
 R.play=function(){
-  var p=by(new URLSearchParams(location.search).get("id"));if(!p||!p.play){chrome();return lost()}
+  var p=by(pid);if(!p||!p.play){chrome();return lost()}
   document.documentElement.classList.add("playing");title("Playing "+p.name);try{sessionStorage.setItem("jw-last",p.id)}catch(e){}
   var bar=document.createElement("div");bar.className="pbar";
   bar.innerHTML=btn("games.html","back","All Games")+'<div class="t"><img src="'+ico(p)+'" alt=""><span>'+esc(p.name)+'</span></div><button class="btn">'+ic("full")+"Full Screen</button>";
@@ -118,13 +121,14 @@ R.lost=lost;
 
 if(page!=="play")chrome();
 R[page]();
+app.classList.add("ready");
 if(location.hash){var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 
 /* The picture you click grows into the picture on the next page (on the live site, in browsers that can do it). */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-id]");if(!a)return;
   var c=a.closest(".card,.win"),im=c&&c.querySelector(".pic img,.shot");if(im)im.style.viewTransitionName="shot"});
 addEventListener("pagereveal",function(e){if(!e.viewTransition||!window.navigation||!navigation.activation||!navigation.activation.from)return;
-  var id=new URL(navigation.activation.from.url).searchParams.get("id"),im=id&&page!=="project"&&document.querySelector('.card .pic[data-id="'+id+'"] img');
+  var id=new URL(navigation.activation.from.url).pathname.split("/").pop().replace(".html",""),im=id&&page!=="project"&&document.querySelector('.card .pic[data-id="'+id+'"] img');
   if(im){im.style.viewTransitionName="shot";e.viewTransition.finished.then(function(){im.style.viewTransitionName=""})}});
 addEventListener("pageshow",function(e){if(e.persisted)document.querySelectorAll(".pic img,.shot").forEach(function(i){i.style.viewTransitionName=""})});
 })();
